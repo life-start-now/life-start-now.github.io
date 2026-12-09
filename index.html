@@ -140,3 +140,73 @@ return '<div class="item">'+x+' · 준비 중</div>';
 </script>
 </body>
 </html>
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 인생은 지금부터</title>
+<style>
+body {
+  font-family: sans-serif;
+  background: #f4f6fb;
+  text-align: center;
+  margin: 0;
+  color: #222;
+}
+header {
+  background: #172554;
+  color: white;
+  padding: 45px 15px;
+}
+main {
+  max-width: 700px;
+  margin: auto;
+  padding: 25px;
+}
+button {
+  width: 44%;
+  margin: 6px;
+  padding: 25px 5px;
+  border: 0;
+  border-radius: 15px;
+  background: white;
+  color: #172554;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover {
+  background: #dbeafe;
+}
+footer {
+  padding: 30px;
+  color: #777;
+}
+</style>
+</head>
+<body>
+<header>
+<h1>내 인생은 지금부터</h1>
+<p>나를 발견하고, 재미를 찾고, 미래를 준비하다.</p>
+</header>
+<main>
+<h2>당신의 나이는?</h2>
+<button onclick="choose('10대')">10대</button>
+<button onclick="choose('20대')">20대</button>
+<button onclick="choose('30대')">30대</button>
+<button onclick="choose('40대')">40대</button>
+<h2 id="result">새로운 시작을 응원합니다!</h2>
+<p>성격 테스트 · 적성 테스트 · 미니게임</p>
+<p>생활 계산기 · 자격증 · 미래 설계</p>
+</main>
+<footer>내 인생은 지금부터 © 2026</footer>
+<script>
+function choose(age) {
+  document.getElementById('result').textContent =
+    age + ' 맞춤 콘텐츠를 준비하고 있습니다!';
+}
+</script>
+</body>
+</html>
