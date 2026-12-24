@@ -31,6 +31,8 @@ footer{text-align:center;color:#777;padding:30px 0;font-size:13px}
 .mole-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
 .mole-hole{height:90px;border-radius:15px;background:#dce3ec;font-size:34px;touch-action:manipulation}
 .mole-hole.active{background:#d8f3e5}
+.difficulty{width:100%;padding:12px;border:1px solid #ccd5e0;border-radius:10px;background:white;color:#172d49;font-size:16px;margin:8px 0}
+.score-box{background:#f4f6fa;padding:12px;border-radius:12px;margin:12px 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -82,7 +84,19 @@ footer{text-align:center;color:#777;padding:30px 0;font-size:13px}
 <section id="moleGame" hidden>
 <h2>🐹 두더지 잡기</h2>
 <p>30초 동안 나타나는 두더지를 잡으세요!</p>
+
+<div class="score-box">
 <h3 id="moleInfo">점수: 0 | 남은 시간: 30초</h3>
+<p id="moleBest">🏆 최고 점수: 0점</p>
+</div>
+
+<p><strong>난이도 선택</strong></p>
+<select id="moleDifficulty" class="difficulty" onchange="changeMoleDifficulty()">
+<option value="1000">쉬움</option>
+<option value="750" selected>보통</option>
+<option value="500">어려움</option>
+</select>
+
 <div class="mole-grid">
 <button class="mole-hole" onclick="whack(0)">🕳️</button>
 <button class="mole-hole" onclick="whack(1)">🕳️</button>
@@ -94,7 +108,8 @@ footer{text-align:center;color:#777;padding:30px 0;font-size:13px}
 <button class="mole-hole" onclick="whack(7)">🕳️</button>
 <button class="mole-hole" onclick="whack(8)">🕳️</button>
 </div>
-<button class="action" onclick="startMole()">게임 시작</button>
+
+<button class="action" id="moleStart" onclick="startMole()">게임 시작</button>
 <button class="action" onclick="closeMole()">게임 닫기</button>
 <p id="moleResult" aria-live="polite"></p>
 </section>
@@ -206,16 +221,35 @@ window.prompt("아래 내용을 복사하세요.",message+" "+url);
 }
 }
 
+/* 두더지 잡기 게임 */
 var moleScore=0;
 var moleTime=30;
 var moleActive=-1;
 var moleRunning=false;
 var moleTimer;
 var moleInterval;
+var moleSpeed=750;
+var moleBest=0;
+
+function loadMoleBest(){
+try{
+moleBest=Number(localStorage.getItem("moleBestScore"))||0;
+}catch(e){
+moleBest=0;
+}
+updateMole();
+}
+
+function saveMoleBest(){
+try{
+localStorage.setItem("moleBestScore",String(moleBest));
+}catch(e){}
+}
 
 function openMole(){
 document.getElementById("moleGame").hidden=false;
 document.getElementById("moleGame").scrollIntoView();
+loadMoleBest();
 }
 
 function closeMole(){
@@ -223,18 +257,32 @@ clearInterval(moleTimer);
 clearInterval(moleInterval);
 moleRunning=false;
 moleActive=-1;
+resetMoleHoles();
 document.getElementById("moleGame").hidden=true;
+}
+
+function changeMoleDifficulty(){
+if(moleRunning)return;
+moleSpeed=Number(document.getElementById("moleDifficulty").value);
 }
 
 function startMole(){
 clearInterval(moleTimer);
 clearInterval(moleInterval);
+
+moleSpeed=Number(document.getElementById("moleDifficulty").value);
 moleScore=0;
 moleTime=30;
 moleRunning=true;
 moleActive=-1;
+
 document.getElementById("moleResult").textContent="";
+document.getElementById("moleDifficulty").disabled=true;
+document.getElementById("moleStart").textContent="다시 하기";
+
+resetMoleHoles();
 updateMole();
+showMole();
 
 moleTimer=setInterval(function(){
 moleTime--;
@@ -243,46 +291,79 @@ if(moleTime<=0)endMole();
 },1000);
 
 moleInterval=setInterval(function(){
+showMole();
+},moleSpeed);
+}
+
+function showMole(){
+if(!moleRunning)return;
+
 var holes=document.querySelectorAll(".mole-hole");
 holes.forEach(function(h){
 h.classList.remove("active");
 h.textContent="🕳️";
 });
+
 moleActive=Math.floor(Math.random()*9);
 holes[moleActive].classList.add("active");
 holes[moleActive].textContent="🐹";
-},750);
 }
 
 function whack(index){
 if(!moleRunning||index!==moleActive)return;
+
 moleScore++;
 moleActive=-1;
-updateMole();
+
 var holes=document.querySelectorAll(".mole-hole");
 holes[index].classList.remove("active");
 holes[index].textContent="🕳️";
+
+updateMole();
+}
+
+function resetMoleHoles(){
+document.querySelectorAll(".mole-hole").forEach(function(h){
+h.classList.remove("active");
+h.textContent="🕳️";
+});
 }
 
 function updateMole(){
 document.getElementById("moleInfo").textContent=
 "점수: "+moleScore+" | 남은 시간: "+moleTime+"초";
+
+document.getElementById("moleBest").textContent=
+"🏆 최고 점수: "+moleBest+"점";
 }
 
 function endMole(){
 clearInterval(moleTimer);
 clearInterval(moleInterval);
+
 moleRunning=false;
 moleActive=-1;
-document.querySelectorAll(".mole-hole").forEach(function(h){
-h.classList.remove("active");
-h.textContent="🕳️";
-});
+resetMoleHoles();
+
+var newRecord=false;
+
+if(moleScore>moleBest){
+moleBest=moleScore;
+saveMoleBest();
+newRecord=true;
+}
+
+updateMole();
+
+document.getElementById("moleDifficulty").disabled=false;
+
 document.getElementById("moleResult").textContent=
-"게임 종료! 최종 점수: "+moleScore+"점";
+"게임 종료! 최종 점수: "+moleScore+"점"+
+(newRecord?" 🎉 신기록 달성!":"");
 }
 
 show(10);
+loadMoleBest();
 </script>
 </body>
 </html>
