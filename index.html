@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -23,10 +24,13 @@ button{border:0;cursor:pointer;font-family:inherit;color:#172d49}
 .item{display:block;width:100%;text-align:left;background:white;padding:18px;margin:10px 0;border-radius:14px;font-size:16px}
 .feature{background:#fff1c9;border:1px solid #eed18a;font-weight:bold}
 small{display:block;margin-top:8px;font-weight:normal;color:#526078}
-#game{background:white;border-radius:18px;padding:20px;margin-top:20px}
+#game,#moleGame{background:white;border-radius:18px;padding:20px;margin-top:20px}
 #pad{width:100%;min-height:210px;background:#172d49;color:white;border-radius:16px;font-size:24px;font-weight:bold;padding:20px;touch-action:manipulation}
 .action{background:#172d49;color:white;padding:14px;border-radius:10px;margin:5px 0;width:100%;font-size:16px}
 footer{text-align:center;color:#777;padding:30px 0;font-size:13px}
+.mole-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+.mole-hole{height:90px;border-radius:15px;background:#dce3ec;font-size:34px;touch-action:manipulation}
+.mole-hole.active{background:#d8f3e5}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -41,9 +45,15 @@ footer{text-align:center;color:#777;padding:30px 0;font-size:13px}
 </div>
 
 <h2>지금 바로 도전!</h2>
+
 <button class="item feature" onclick="openGame()">
 ⚡ 반응속도 챌린지
 <small>친구보다 빠를 자신 있어? 지금 도전하기 →</small>
+</button>
+
+<button class="item feature" onclick="openMole()">
+🐹 두더지 잡기 챌린지
+<small>30초 동안 두더지를 잡아라! →</small>
 </button>
 
 <h2>당신의 인생 이야기는?</h2>
@@ -67,6 +77,26 @@ footer{text-align:center;color:#777;padding:30px 0;font-size:13px}
 <button class="action" id="share" onclick="shareScore()" hidden>친구에게 기록 공유하기</button>
 <button class="action" onclick="closeGame()">게임 닫기</button>
 <small>기기와 화면의 응답 속도에 따라 기록이 달라질 수 있습니다.</small>
+</section>
+
+<section id="moleGame" hidden>
+<h2>🐹 두더지 잡기</h2>
+<p>30초 동안 나타나는 두더지를 잡으세요!</p>
+<h3 id="moleInfo">점수: 0 | 남은 시간: 30초</h3>
+<div class="mole-grid">
+<button class="mole-hole" onclick="whack(0)">🕳️</button>
+<button class="mole-hole" onclick="whack(1)">🕳️</button>
+<button class="mole-hole" onclick="whack(2)">🕳️</button>
+<button class="mole-hole" onclick="whack(3)">🕳️</button>
+<button class="mole-hole" onclick="whack(4)">🕳️</button>
+<button class="mole-hole" onclick="whack(5)">🕳️</button>
+<button class="mole-hole" onclick="whack(6)">🕳️</button>
+<button class="mole-hole" onclick="whack(7)">🕳️</button>
+<button class="mole-hole" onclick="whack(8)">🕳️</button>
+</div>
+<button class="action" onclick="startMole()">게임 시작</button>
+<button class="action" onclick="closeMole()">게임 닫기</button>
+<p id="moleResult" aria-live="polite"></p>
 </section>
 
 <footer>내 인생은 지금부터<br><br>새로운 시작을 응원합니다.</footer>
@@ -174,6 +204,82 @@ window.prompt("아래 내용을 복사하세요.",message+" "+url);
 }else{
 window.prompt("아래 내용을 복사하세요.",message+" "+url);
 }
+}
+
+var moleScore=0;
+var moleTime=30;
+var moleActive=-1;
+var moleRunning=false;
+var moleTimer;
+var moleInterval;
+
+function openMole(){
+document.getElementById("moleGame").hidden=false;
+document.getElementById("moleGame").scrollIntoView();
+}
+
+function closeMole(){
+clearInterval(moleTimer);
+clearInterval(moleInterval);
+moleRunning=false;
+moleActive=-1;
+document.getElementById("moleGame").hidden=true;
+}
+
+function startMole(){
+clearInterval(moleTimer);
+clearInterval(moleInterval);
+moleScore=0;
+moleTime=30;
+moleRunning=true;
+moleActive=-1;
+document.getElementById("moleResult").textContent="";
+updateMole();
+
+moleTimer=setInterval(function(){
+moleTime--;
+updateMole();
+if(moleTime<=0)endMole();
+},1000);
+
+moleInterval=setInterval(function(){
+var holes=document.querySelectorAll(".mole-hole");
+holes.forEach(function(h){
+h.classList.remove("active");
+h.textContent="🕳️";
+});
+moleActive=Math.floor(Math.random()*9);
+holes[moleActive].classList.add("active");
+holes[moleActive].textContent="🐹";
+},750);
+}
+
+function whack(index){
+if(!moleRunning||index!==moleActive)return;
+moleScore++;
+moleActive=-1;
+updateMole();
+var holes=document.querySelectorAll(".mole-hole");
+holes[index].classList.remove("active");
+holes[index].textContent="🕳️";
+}
+
+function updateMole(){
+document.getElementById("moleInfo").textContent=
+"점수: "+moleScore+" | 남은 시간: "+moleTime+"초";
+}
+
+function endMole(){
+clearInterval(moleTimer);
+clearInterval(moleInterval);
+moleRunning=false;
+moleActive=-1;
+document.querySelectorAll(".mole-hole").forEach(function(h){
+h.classList.remove("active");
+h.textContent="🕳️";
+});
+document.getElementById("moleResult").textContent=
+"게임 종료! 최종 점수: "+moleScore+"점";
 }
 
 show(10);
